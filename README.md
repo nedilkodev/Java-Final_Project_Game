@@ -156,3 +156,117 @@
 **Перевірка DIP за діаграмою:** усі суцільні стрілки від `GameController` ведуть до блоків `<<interface>>` (`SecretGenerator`, `GameRules`, `Player`, `GameDisplay`) і жодна — до конкретних класів. Пунктирні стрілки на конкретні класи є лише в `Main`, який і відповідає за складання.
 
 ### 6.5. UML-діаграма класів
+```mermaid
+classDiagram
+    class Main {
+        +main()
+    }
+
+    class GameController {
+        -SecretGenerator secretGenerator
+        -GameRules rules
+        -Player player
+        -GameDisplay display
+        +GameController(SecretGenerator, GameRules, Player, GameDisplay)
+        +play() : void
+    }
+
+    class SecretGenerator {
+        <<interface>>
+        +generate(int) : String
+    }
+
+    class GameRules {
+        <<interface>>
+        +getSecretLength() : int
+        +getMaxAttempts() : int
+        +isValidGuess(String) : boolean
+        +evaluate(String, String) : GuessResult
+        +isWin(GuessResult) : boolean
+        +hasAttemptsLeft(GameState) : boolean
+    }
+
+    class Player {
+        <<interface>>
+        +getGuess() : String
+    }
+
+    class GameDisplay {
+        <<interface>>
+        +showWelcome(int, int) : void
+        +showAttemptPrompt(int, int) : void
+        +showInvalidGuess(int) : void
+        +showFeedback(GuessResult) : void
+        +showWin(String, int) : void
+        +showLoss(String) : void
+    }
+
+    class RandomSecretGenerator {
+        -Random random
+        +generate(int) : String
+    }
+
+    class BullsAndCowsRules {
+        -int SECRET_LENGTH
+        -int MAX_ATTEMPTS
+        +getSecretLength() : int
+        +getMaxAttempts() : int
+        +isValidGuess(String) : boolean
+        +evaluate(String, String) : GuessResult
+        +isWin(GuessResult) : boolean
+        +hasAttemptsLeft(GameState) : boolean
+    }
+
+    class HumanPlayer {
+        -Scanner scanner
+        +getGuess() : String
+    }
+
+    class ConsoleGameDisplay {
+        -PrintStream out
+        +showWelcome(int, int) : void
+        +showAttemptPrompt(int, int) : void
+        +showInvalidGuess(int) : void
+        +showFeedback(GuessResult) : void
+        +showWin(String, int) : void
+        +showLoss(String) : void
+    }
+
+    class GameState {
+        -String secret
+        -int attemptsUsed
+        +getSecret() : String
+        +getAttemptsUsed() : int
+        +registerAttempt() : void
+    }
+
+    class GuessResult {
+        <<record>>
+        -int bulls
+        -int cows
+        +bulls() : int
+        +cows() : int
+    }
+
+    SecretGenerator <|.. RandomSecretGenerator
+    GameRules <|.. BullsAndCowsRules
+    Player <|.. HumanPlayer
+    GameDisplay <|.. ConsoleGameDisplay
+
+    GameController --> SecretGenerator : uses
+    GameController --> GameRules : uses
+    GameController --> Player : uses
+    GameController --> GameDisplay : uses
+    GameController ..> GameState : creates
+    GameController ..> GuessResult : uses
+
+    GameRules ..> GameState : uses
+    GameRules ..> GuessResult : creates
+    GameDisplay ..> GuessResult : uses
+
+    Main ..> GameController : creates
+    Main ..> RandomSecretGenerator : creates
+    Main ..> BullsAndCowsRules : creates
+    Main ..> HumanPlayer : creates
+    Main ..> ConsoleGameDisplay : creates
+```
