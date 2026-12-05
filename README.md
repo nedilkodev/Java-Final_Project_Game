@@ -270,3 +270,84 @@ classDiagram
     Main ..> HumanPlayer : creates
     Main ..> ConsoleGameDisplay : creates
 ```
+## 6.1 Сценарій роботи `GameController.play()`
+
+1. `display.showWelcome(...)` — привітання з параметрами гри з `rules`.
+2. `secretGenerator.generate(rules.getSecretLength())` — загадується число, створюється новий `GameState`.
+3. Поки `rules.hasAttemptsLeft(state)`:
+   1. `display.showAttemptPrompt(...)` — запрошення до вводу;
+   2. `player.getGuess()` — отримання припущення;
+   3. якщо `rules.isValidGuess(...)` повертає `false` — `display.showInvalidGuess(...)` і повернення до кроку 3.1 (спроба не витрачається);
+   4. `rules.evaluate(...)` — підрахунок биків і корів; `state.registerAttempt()`;
+   5. `display.showFeedback(...)` — виведення підказки;
+   6. якщо `rules.isWin(...)` — `display.showWin(...)` і завершення гри.
+4. Якщо цикл завершився без перемоги — `display.showLoss(...)`.
+
+## 6.2 Тестованість
+
+Завдяки DI кожну частину можна перевірити окремо, без консолі:
+
+- `BullsAndCowsRules` тестується як чиста логіка на прикладах із таблиці в розділі 1.3;
+- `RandomSecretGenerator` тестується із `Random` із фіксованим seed (число має 4 різні цифри);
+- `GameController` тестується із тестовими реалізаціями-замінниками: гравець зі «сценарієм» припущень, генератор із фіксованим числом і дисплей, що запам'ятовує викликані повідомлення. Ці тестові класи є допоміжними і до діаграми не входять.
+
+---
+
+## 7. Реалізація: структура проєкту, запуск і тести (Етап 4)
+
+Код відповідає дизайну з розділу 6: інтерфейси, класи та їхні методи збігаються з UML-діаграмою. Під час реалізації інтерфейси не змінювались.
+
+**Вимоги:** JDK 17+ (або 21 LTS), Maven 3.8+.
+
+## 7.1. Структура
+
+```
+bulls-and-cows/
+├── pom.xml
+├── .gitignore
+├── README.md
+└── src/
+    ├── main/java/bullscows/
+    │   ├── Main.java                  # збирач: створює реалізації, передає їх у GameController
+    │   ├── GameController.java        # ігровий цикл, залежить лише від інтерфейсів
+    │   ├── interfaces/                # абстракції
+    │   │   ├── GameRules.java
+    │   │   ├── SecretGenerator.java
+    │   │   ├── Player.java
+    │   │   └── GameDisplay.java
+    │   ├── model/                     # дані
+    │   │   ├── GameState.java
+    │   │   └── GuessResult.java       # record
+    │   └── service/                   # конкретні реалізації інтерфейсів
+    │       ├── BullsAndCowsRules.java
+    │       ├── RandomSecretGenerator.java
+    │       ├── HumanPlayer.java
+    │       └── ConsoleGameDisplay.java
+    └── test/java/bullscows/
+        ├── GameControllerTest.java
+        └── service/
+            ├── BullsAndCowsRulesTest.java
+            └── RandomSecretGeneratorTest.java
+```
+
+## 7.2. Запуск
+
+| Команда | Що робить |
+|---------|-----------|
+| `mvn test` | Збирає проєкт і запускає JUnit-тести |
+| `mvn package` | Збирає `target/bulls-and-cows-1.0.jar` (тести запускаються автоматично) |
+| `java -jar target/bulls-and-cows-1.0.jar` | Запускає гру в консолі |
+
+Якщо в консолі Windows замість українських літер з'являються «кракозябри», виконайте перед запуском `chcp 65001` або запустіть гру з IDE.
+
+## 7.3. Тести (JUnit 5)
+
+Тести перевіряють ігрову логіку без запуску консолі та без `Scanner`.
+
+| Тестовий клас | Що перевіряє |
+|---------------|--------------|
+| `BullsAndCowsRulesTest` | Підрахунок биків і корів (приклади з розділу 1.3), валідацію ходу (коректні й некоректні припущення, `null`), умову перемоги, вичерпання спроб |
+| `RandomSecretGeneratorTest` | Загадане число має 4 різні цифри (генератор з фіксованим seed); занадто велика довжина відхиляється |
+| `GameControllerTest` | Повний хід гри із заглушками замість консолі: перемога на 2-й спробі, поразка після 10 невдалих спроб, некоректний ввід не витрачає спробу |
+
+У `GameControllerTest` використано допоміжні тестові класи (гравець зі сценарієм, генератор із фіксованим числом, дисплей, що запам'ятовує виклики). Вони лежать усередині тесту і в UML-діаграму не входять.
